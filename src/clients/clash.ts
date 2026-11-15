@@ -18,8 +18,8 @@ export type Player = z.infer<typeof playerSchema>;
 export type Clan = z.infer<typeof clanSchema>;
 export interface ClashApi {
   readonly available?: boolean;
-  player(tag: string): Promise<Player>;
-  clan(tag: string): Promise<Clan>;
+  player(tag: string, fresh?: boolean): Promise<Player>;
+  clan(tag: string, fresh?: boolean): Promise<Clan>;
   verify(tag: string, token: string): Promise<boolean>;
 }
 
@@ -29,11 +29,11 @@ export class ClashClient implements ClashApi {
   get available(): boolean { return this.config.COC_TRANSPORT !== 'disabled'; }
   constructor(private readonly config: Config, private readonly request: Fetcher = fetch, private readonly store?: Store, private readonly ttl = 0) {}
 
-  private async call(path: string, body?: object): Promise<unknown> {
+  private async call(path: string, body?: object, fresh=false): Promise<unknown> {
     if (!this.available) throw new ServiceError('integration_not_configured');
     if (!body && this.store) {
       const cached = await this.store.cached(path);
-      if (this.ttl && cached && cached.updated_at > Math.floor(Date.now()/1000)-this.ttl) return JSON.parse(cached.payload);
+      if (!fresh && this.ttl && cached && cached.updated_at > Math.floor(Date.now()/1000)-this.ttl) return JSON.parse(cached.payload);
       if (await this.store.limited(`game:${path}`,20,60)) throw new ServiceError('rate_limited',60);
     }
     const token = this.config.COC_TRANSPORT === 'gateway'
@@ -61,18 +61,18 @@ export class ClashClient implements ClashApi {
     }
     try { const value: unknown = await response.json(); if (!body && this.store) await this.store.cache(path,value); return value; } catch { throw new ServiceError('invalid_response'); }
   }
-  async player(tag: string): Promise<Player> {
+  async player(tag: string, fresh=false): Promise<Player> {
     const cached = this.players.get(tag);
-    if (cached) return cached;
-    const result = playerSchema.safeParse(await this.call(`/players/${encodeURIComponent(tag)}`));
+    if (cached && !fresh) return cached;
+    const result = playerSchema.safeParse(await this.call(`/players/${encodeURIComponent(tag)}`,undefined,fresh));
     if (!result.success || result.data.tag !== tag) throw new ServiceError('invalid_response');
     this.players.set(tag, result.data);
     return result.data;
   }
-  async clan(tag: string): Promise<Clan> {
+  async clan(tag: string, fresh=false): Promise<Clan> {
     const cached = this.clans.get(tag);
-    if (cached) return cached;
-    const result = clanSchema.safeParse(await this.call(`/clans/${encodeURIComponent(tag)}`));
+    if (cached && !fresh) return cached;
+    const result = clanSchema.safeParse(await this.call(`/clans/${encodeURIComponent(tag)}`,undefined,fresh));
     if (!result.success || result.data.tag !== tag) throw new ServiceError('invalid_response');
     this.clans.set(tag, result.data);
     return result.data;

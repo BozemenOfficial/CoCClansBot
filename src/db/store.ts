@@ -1,5 +1,6 @@
 import type { Clan, Player } from '../clients/clash';
 
+export interface OwnedAccount { player_tag: string; telegram_id: number; verified_at: number | null; preferred: number; last_checked_at: number | null; name: string; clan_tag: string | null; clan_name: string | null }
 export interface Link { telegram_id: number; player_tag: string; next_group?: number; registration_kind?: 'token' | 'clan_roster'; sync_enabled?: number }
 export interface Group { chat_id: number; clan_tag: string; clan_name: string; moderation_enabled: number; roster_count: number }
 export interface Conversation { step: 'tag' | 'token'; player_tag: string | null; attempts: number }
@@ -30,6 +31,51 @@ export class Store {
       this.query('DELETE FROM conversations WHERE telegram_id = ?', id),
     ]);
   }
+  async accounts(id: number): Promise<OwnedAccount[]> {
+    return (await this.query(`SELECT a.*,p.name,p.clan_tag,p.clan_name FROM owned_accounts a JOIN players p USING(player_tag)
+      WHERE a.telegram_id=? ORDER BY a.preferred DESC,a.player_tag`,id).all<OwnedAccount>()).results;
+  }
+  async accountOwner(tag: string): Promise<{telegram_id:number} | null> {
+    return this.query('SELECT telegram_id FROM owned_accounts WHERE player_tag=?',tag).first();
+  }
+  async verifyBind(id: number,p: Player): Promise<void> {
+    await this.db.batch([
+      this.query(`INSERT INTO players(player_tag,name,clan_tag,clan_name,updated_at) VALUES (?,?,?,?,unixepoch())
+        ON CONFLICT(player_tag) DO UPDATE SET name=excluded.name,clan_tag=excluded.clan_tag,clan_name=excluded.clan_name,updated_at=excluded.updated_at`,p.tag,p.name,p.clan?.tag??null,p.clan?.name??null),
+      this.query(`INSERT INTO owned_accounts(player_tag,telegram_id,verified_at,preferred,last_checked_at)
+        VALUES (?,?,unixepoch(),CASE WHEN EXISTS(SELECT 1 FROM owned_accounts WHERE telegram_id=? AND preferred=1) THEN 0 ELSE 1 END,unixepoch())
+        ON CONFLICT(player_tag) DO UPDATE SET verified_at=unixepoch(),last_checked_at=unixepoch() WHERE owned_accounts.telegram_id=excluded.telegram_id`,p.tag,id,id),
+      this.query(`INSERT INTO account_links(telegram_id,player_tag,verified_at,registration_kind)
+        VALUES (?,?,unixepoch(),'token') ON CONFLICT(telegram_id) DO NOTHING`,id,p.tag),
+      this.query(`UPDATE account_links SET verified_at=unixepoch(),registration_kind='token' WHERE telegram_id=? AND player_tag=?`,id,p.tag),
+    ]);
+  }
+  async prefer(id: number,tag: string): Promise<boolean> {
+    const account=(await this.accounts(id)).find(a=>a.player_tag===tag && a.verified_at!==null);
+    if (!account) return false;
+    await this.db.batch([
+      this.query('UPDATE owned_accounts SET preferred=0 WHERE telegram_id=?',id),
+      this.query('UPDATE owned_accounts SET preferred=1 WHERE telegram_id=? AND player_tag=?',id,tag),
+      this.query(`UPDATE account_links SET player_tag=?,verified_at=?,registration_kind='token' WHERE telegram_id=?`,tag,account.verified_at,id),
+    ]);
+    return true;
+  }
+  async removeAccount(id: number,tag: string): Promise<void> {
+    const remaining=(await this.accounts(id)).filter(a=>a.player_tag!==tag);
+    const next=remaining.find(a=>a.verified_at!==null)??remaining[0];
+    await this.db.batch([
+      this.query('DELETE FROM owned_accounts WHERE telegram_id=? AND player_tag=?',id,tag),
+      ...(next ? [this.query('UPDATE owned_accounts SET preferred=0 WHERE telegram_id=?',id),
+        this.query('UPDATE owned_accounts SET preferred=1 WHERE telegram_id=? AND player_tag=?',id,next.player_tag),
+        this.query('UPDATE account_links SET player_tag=?,verified_at=?,registration_kind=? WHERE telegram_id=?',next.player_tag,next.verified_at??0,next.verified_at===null?'clan_roster':'token',id)] :
+        [this.query('DELETE FROM sync_state WHERE telegram_id=?',id),this.query('DELETE FROM account_links WHERE telegram_id=?',id)]),
+      this.query('UPDATE access_checks SET next_check_at=0 WHERE telegram_id=?',id),
+    ]);
+  }
+  async accountChecked(tag: string,p: Player): Promise<void> {
+    await this.refreshed(p);
+    await this.query('UPDATE owned_accounts SET last_checked_at=unixepoch() WHERE player_tag=?',tag).run();
+  }
   async conversation(id: number): Promise<Conversation | null> {
     return this.query('SELECT * FROM conversations WHERE telegram_id=? AND expires_at > unixepoch()', id).first<Conversation>();
   }
@@ -52,6 +98,9 @@ export class Store {
         moderation_enabled=excluded.moderation_enabled,roster_count=excluded.roster_count`, chatId, clan.tag, clan.name, 0, clan.members ?? 0),
       this.query('DELETE FROM sync_state WHERE chat_id=?', chatId),
       this.query('DELETE FROM sync_jobs WHERE chat_id=?', chatId),
+      this.query('DELETE FROM access_checks WHERE chat_id=?',chatId),
+      this.query('DELETE FROM join_requests WHERE chat_id=?',chatId),
+      this.query('INSERT INTO access_policies(chat_id) VALUES (?) ON CONFLICT(chat_id) DO UPDATE SET roster_count=0,blocked=0',chatId),
       this.query('DELETE FROM group_memberships WHERE chat_id=?', chatId),
       this.query(`INSERT INTO group_memberships(chat_id,telegram_id) SELECT ?,l.telegram_id FROM account_links l JOIN players p USING(player_tag) WHERE p.clan_tag=?`, chatId, clan.tag),
       this.query('DELETE FROM manual_sync_cursors WHERE chat_id=?', chatId),
@@ -162,7 +211,9 @@ export class Store {
       this.query('DELETE FROM sync_state WHERE telegram_id=?', id),
       this.query('DELETE FROM moderation_cases WHERE telegram_id=?', id),
       this.query('DELETE FROM conversations WHERE telegram_id=?', id),
+      this.query('DELETE FROM owned_accounts WHERE telegram_id=?',id),
       this.query('DELETE FROM account_links WHERE telegram_id=?', id),
+      this.query('UPDATE access_checks SET next_check_at=0 WHERE telegram_id=?',id),
     ]);
   }
   async membership(chat: number, user: number, present: boolean): Promise<void> {
@@ -209,6 +260,8 @@ export class Store {
       this.query('DELETE FROM conversations WHERE expires_at < unixepoch()'),
       this.query('DELETE FROM leases WHERE expires_at < unixepoch()'),
       this.query('DELETE FROM rate_limits WHERE window_start < unixepoch()-86400'),
+      this.query('DELETE FROM access_audit WHERE created_at < unixepoch()-2592000'),
+      this.query("DELETE FROM join_requests WHERE state!='pending' AND requested_at < unixepoch()-604800"),
     ]);
   }
 }

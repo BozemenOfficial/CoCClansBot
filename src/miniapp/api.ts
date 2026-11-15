@@ -80,6 +80,8 @@ export async function appApi(request: Request, env: Env): Promise<Response> {
       });
       const result = await linking.registerFromClan(user.id, parsed.data.tag);
       const messages = {
+        invalid: 'Для подтверждения нужен игровой API Token. Форма обновляется; новая версия ещё не готова.',
+        limit: 'Достигнут лимит аккаунтов или попыток проверки.',
         taken: 'Этот игровой аккаунт уже привязан. Обратись к администратору.',
         already_linked: 'Аккаунт уже привязан. Для замены сначала отвяжи его в настройках.',
         not_in_clan: 'Игрока нет в составе подключённого клана. Проверь тег.',
