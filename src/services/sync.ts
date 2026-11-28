@@ -1,8 +1,9 @@
-import type { ClashApi } from '../clients/clash';
+import type { ClashApi, Player } from '../clients/clash';
 import type { RequestBudget } from '../clients/http';
 import { Store, type Group, type Link } from '../db/store';
 import { ServiceError } from '../errors';
 import { memberTag } from '../validation/player';
+import { rosterTags } from './roster';
 
 export interface Member {
   status: string;
@@ -43,9 +44,10 @@ export class SyncService {
         ? await this.store.manualBatch(options.chat, this.batchSize + 1)
         : await this.store.due(this.batchSize + 1, options.user);
       const permissions = new Map<number, Member>();
+      const rosters = new Map<string, Set<string>>();
       for (const link of links.slice(0, this.batchSize)) {
         if (this.budget.available < 5) { result.partial = true; break; }
-        const complete = await this.syncPlayer(link, groups, permissions, options, result);
+        const complete = await this.syncPlayer(link, groups, permissions, rosters, options, result);
         if (options.chat !== undefined && options.user === undefined && complete) await this.store.manualCursor(options.chat, link.player_tag);
         if (!complete) { result.partial = true; break; }
       }
@@ -56,21 +58,38 @@ export class SyncService {
     }
   }
 
-  private async syncPlayer(link: Link, groups: Group[], permissions: Map<number, Member>,
+  private async syncPlayer(link: Link, groups: Group[], permissions: Map<number, Member>, rosters: Map<string, Set<string>>,
     options: { user?: number; chat?: number }, result: SyncResult): Promise<boolean> {
+    const outcomesBefore = result.failed;
     try {
-      const player = await this.clash.player(link.player_tag);
-      await this.store.refreshed(player);
+      const owned = await this.store.accounts(link.telegram_id);
+      const tags = owned.filter(a => a.verified_at !== null).map(a => a.player_tag);
+      if (!owned.length && link.registration_kind === 'token') tags.push(link.player_tag);
+      const players: Player[] = [];
+      for (const tag of tags) {
+        const player = await this.clash.player(tag, true);
+        players.push(player);
+        if (owned.length) await this.store.accountChecked(tag, player);
+        else await this.store.refreshed(player);
+      }
       result.checked++;
       const start = options.chat !== undefined || options.user !== undefined ? 0 : link.next_group ?? 0;
       for (let i = start; i < groups.length; i++) {
         if (this.budget.available < 4) {
-          if (options.chat === undefined) await this.store.groupCursor(player.tag, i);
+          if (options.chat === undefined) await this.store.groupCursor(link.player_tag, i);
           return false;
         }
         const group = groups[i]!;
         try {
-          if (player.clan?.tag !== group.clan_tag) {
+          const candidates = players.filter(player => player.clan?.tag === group.clan_tag);
+          let roster = rosters.get(group.clan_tag);
+          if (owned.length && candidates.length && !roster) {
+            roster = rosterTags(await this.clash.clan(group.clan_tag, true));
+            rosters.set(group.clan_tag, roster);
+          }
+          const player = candidates.find(candidate => !roster || roster.has(candidate.tag));
+          if (!player) {
+            if (candidates.length) throw new ServiceError('invalid_roster');
             await this.store.saveState(group.chat_id, link.telegram_id, null, 'not_in_clan');
             result.skipped++;
             continue;
@@ -111,30 +130,34 @@ export class SyncService {
           await this.store.saveState(group.chat_id, link.telegram_id, tag, 'ok');
         } catch (error) {
           if (error instanceof ServiceError && error.code === 'budget_exhausted') {
-            if (options.chat === undefined) await this.store.groupCursor(player.tag, i);
+            if (options.chat === undefined) await this.store.groupCursor(link.player_tag, i);
             return false;
           }
           const retry = telegramRetryAfter(error);
-          await this.store.saveState(group.chat_id, link.telegram_id, null, retry ? 'rate_limited' : 'telegram_error');
+          const gameError = error instanceof ServiceError;
+          await this.store.saveState(group.chat_id, link.telegram_id, null, gameError ? 'game_error' : retry ? 'rate_limited' : 'telegram_error');
           result.failed++;
           if (retry) {
             result.retryAfter = Math.max(result.retryAfter ?? 0,retry);
+            await this.store.syncOutcome(link.player_tag, 'retrying');
             if (options.chat === undefined) {
-              await this.store.groupCursor(player.tag, i);
-              await this.store.postpone(player.tag, retry);
+              await this.store.groupCursor(link.player_tag, i);
+              await this.store.postpone(link.player_tag, retry);
             }
             return false;
           }
         }
       }
       await this.store.recordSync(link.telegram_id);
+      await this.store.syncOutcome(link.player_tag, result.failed > outcomesBefore ? 'retrying' : 'ok');
       if (options.chat === undefined) {
-        await this.store.groupCursor(player.tag, 0);
-        await this.store.postpone(player.tag, 3600);
+        await this.store.groupCursor(link.player_tag, 0);
+        await this.store.postpone(link.player_tag, result.failed > outcomesBefore ? 300 : 86400);
       }
       return true;
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'budget_exhausted') return false;
+      await this.store.syncOutcome(link.player_tag, 'game_error');
       result.failed++;
       if (options.chat === undefined) await this.store.postpone(link.player_tag,
         error instanceof ServiceError && error.retryAfter ? error.retryAfter : 1800);

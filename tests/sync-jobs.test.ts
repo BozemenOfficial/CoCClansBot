@@ -18,13 +18,13 @@ beforeEach(async () => {
   }
 });
 afterEach(() => db.sqlite.close());
-it('covers every enabled account over multiple bounded batches and notifies once', async () => {
+it('covers every account, including an old disabled account, over multiple bounded batches and notifies once', async () => {
   await db.store.syncEnabled(17, false);
   expect(await jobs().enqueue(-100, 1)).toBe('queued');
   expect(await jobs().enqueue(-100, 1)).toBe('busy');
   for (let i = 0; i < 3; i++) await jobs().runNext();
-  expect(await db.store.syncJob(-100)).toMatchObject({ state: 'done', checked: 7, updated: 7, notified: 1 });
-  expect(new Set(telegram.setChatMemberTag.mock.calls.map((call) => (call as unknown[])[1])).size).toBe(7);
+  expect(await db.store.syncJob(-100)).toMatchObject({ state: 'done', checked: 8, updated: 8, notified: 1 });
+  expect(new Set(telegram.setChatMemberTag.mock.calls.map((call) => (call as unknown[])[1])).size).toBe(8);
   expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
   expect(await jobs().runNext()).toBe(false);
 });

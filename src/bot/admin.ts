@@ -39,7 +39,7 @@ export function adminCommands(bot: Bot, store: Store, clash: ClashApi, jobs: Syn
       rosterTags(clan);
       await store.user(ctx.from!.id);
       await store.setup(ctx.chat.id, ('title' in ctx.chat ? ctx.chat.title : '') ?? '', ctx.from!.id, clan);
-      await ctx.reply(`Подключён клан «${clan.name}» (${clan.tag}).\nУчастникам нужно один раз открыть приложение бота и привязать игровой аккаунт. После привязки игровой ник появится в теге группы. Автообновление — раз в час, ручная проверка — /sync.`);
+      await ctx.reply(`Подключён клан «${clan.name}» (${clan.tag}).\nУчастникам нужно один раз открыть приложение бота и привязать игровой аккаунт. После привязки игровой ник появится в теге группы. Автообновление — раз в сутки, ручная проверка — /sync.`);
     } catch (error) { await ctx.reply(userError(error)); }
     finally { await store.release('sync', owner); }
   });
@@ -52,8 +52,7 @@ export function adminCommands(bot: Bot, store: Store, clash: ClashApi, jobs: Syn
     const owner = crypto.randomUUID();
     if (!await store.lease('sync',owner)) { await ctx.reply('Идёт синхронизация. Повтори позже.'); return; }
     try {
-      const rows = (await store.db.prepare('SELECT chat_id FROM group_memberships WHERE telegram_id=? AND present=1').bind(subject).all<{chat_id:number}>()).results;
-      if (rows.length !== 1 || rows[0]?.chat_id !== ctx.chat.id) { await ctx.reply('Сброс допускается только для привязки, относящейся исключительно к этой группе. Для общей привязки нужен владелец бота.'); return; }
+      if (!await store.canResetGroupLink(ctx.chat.id, subject)) { await ctx.reply('Сброс допускается только для одной привязки, относящейся исключительно к этой группе.'); return; }
       const member = await ctx.api.getChatMember(ctx.chat.id,subject);
       if (!['member','administrator','creator'].includes(member.status) && !(member.status === 'restricted' && member.is_member)) { await ctx.reply('Участник отсутствует в этой группе.'); return; }
       await store.audit(ctx.chat.id,ctx.from!.id,subject,parsed[2]!);

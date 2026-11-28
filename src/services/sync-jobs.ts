@@ -40,7 +40,7 @@ export class SyncJobs {
       }
       if (job.state === 'done' && !job.notified) {
         try {
-          await this.telegram.sendMessage(job.chat_id, `Синхронизация группы завершена. Проверено аккаунтов: ${job.checked}. Изменено тегов: ${job.updated}. Пропущено: ${job.skipped}. Ошибок: ${job.failed}.\nАккаунты с выключенной синхронизацией не затрагиваются.`);
+          await this.telegram.sendMessage(job.chat_id, `Синхронизация группы завершена. Проверено аккаунтов: ${job.checked}. Изменено тегов: ${job.updated}. Пропущено: ${job.skipped}. Ошибок: ${job.failed}.`);
           await this.store.notifiedSyncJob(job.chat_id);
         } catch { await this.store.deferJob(job.chat_id,300); }
       }

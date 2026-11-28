@@ -6,7 +6,7 @@ import type { Fetcher } from './http';
 
 const clanSchema = z.object({ tag: z.string(), name: z.string().max(100),
   members: z.number().int().min(0).max(50).optional(),
-  memberList: z.array(z.object({ tag: z.string() })).max(50).optional(),
+  memberList: z.array(z.object({ tag: z.string(), name: z.string().max(100).optional() })).max(50).optional(),
 });
 const playerSchema = z.object({
   tag: z.string(), name: z.string().max(100),

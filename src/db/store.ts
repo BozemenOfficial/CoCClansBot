@@ -22,6 +22,18 @@ export class Store {
   async tagOwner(tag: string): Promise<Link | null> {
     return this.query('SELECT * FROM account_links WHERE player_tag = ?', tag).first<Link>();
   }
+  async canResetGroupLink(chat: number, user: number): Promise<boolean> {
+    return !!await this.query(`SELECT 1 FROM account_links l
+      JOIN players p USING(player_tag)
+      JOIN clan_configs c ON c.clan_tag=p.clan_tag
+      JOIN group_memberships m ON m.chat_id=c.chat_id AND m.telegram_id=l.telegram_id
+      WHERE c.chat_id=? AND l.telegram_id=? AND m.present=1
+      AND (SELECT count(*) FROM owned_accounts a WHERE a.telegram_id=l.telegram_id)<=1
+      AND NOT EXISTS (SELECT 1 FROM group_memberships other WHERE other.telegram_id=l.telegram_id
+        AND other.chat_id<>c.chat_id AND other.present=1)
+      AND NOT EXISTS (SELECT 1 FROM sync_state s WHERE s.telegram_id=l.telegram_id
+        AND s.chat_id<>c.chat_id AND s.applied_tag IS NOT NULL)`, chat, user).first();
+  }
   async bind(id: number, p: Player, kind: 'token' | 'clan_roster' = 'token'): Promise<void> {
     await this.db.batch([
       this.query(`INSERT INTO players(player_tag,name,clan_tag,clan_name,updated_at) VALUES (?,?,?,?,unixepoch())
@@ -37,6 +49,15 @@ export class Store {
   }
   async accountOwner(tag: string): Promise<{telegram_id:number} | null> {
     return this.query('SELECT telegram_id FROM owned_accounts WHERE player_tag=?',tag).first();
+  }
+  async rosterAccounts(tags: string[]): Promise<Pick<OwnedAccount, 'player_tag' | 'telegram_id' | 'verified_at' | 'preferred'>[]> {
+    return (await this.query(`SELECT player_tag,telegram_id,verified_at,preferred FROM owned_accounts
+      WHERE player_tag IN (SELECT value FROM json_each(?))`, JSON.stringify(tags)).all<OwnedAccount>()).results;
+  }
+  async knownMembers(chat: number): Promise<Map<number, boolean>> {
+    const { results } = await this.query(`SELECT telegram_id,present FROM group_memberships
+      WHERE chat_id=? AND checked_at>=unixepoch()-86400`, chat).all<{ telegram_id: number; present: number }>();
+    return new Map(results.map(row => [row.telegram_id, row.present === 1]));
   }
   async verifyBind(id: number,p: Player): Promise<void> {
     await this.db.batch([
@@ -122,13 +143,13 @@ export class Store {
   }
   async due(limit: number, user?: number): Promise<Link[]> {
     return (await (user === undefined
-      ? this.query(`SELECT l.telegram_id,l.player_tag,p.next_group FROM account_links l JOIN players p USING(player_tag)
-        WHERE l.sync_enabled=1 AND p.next_sync_at <= unixepoch() ORDER BY p.next_sync_at,p.player_tag LIMIT ?`, limit)
-      : this.query('SELECT telegram_id,player_tag FROM account_links WHERE telegram_id=? AND sync_enabled=1', user)).all<Link>()).results;
+      ? this.query(`SELECT l.telegram_id,l.player_tag,l.registration_kind,p.next_group FROM account_links l JOIN players p USING(player_tag)
+        WHERE p.next_sync_at <= unixepoch() ORDER BY p.next_sync_at,p.player_tag LIMIT ?`, limit)
+      : this.query('SELECT telegram_id,player_tag,registration_kind FROM account_links WHERE telegram_id=?', user)).all<Link>()).results;
   }
   async manualBatch(chat: number, limit: number): Promise<Link[]> {
-    return (await this.query(`SELECT l.telegram_id,l.player_tag FROM account_links l JOIN group_memberships m USING(telegram_id)
-      WHERE m.chat_id=? AND m.present=1 AND l.sync_enabled=1
+    return (await this.query(`SELECT l.telegram_id,l.player_tag,l.registration_kind FROM account_links l JOIN group_memberships m USING(telegram_id)
+      WHERE m.chat_id=? AND m.present=1
       AND l.player_tag > coalesce((SELECT player_tag FROM manual_sync_cursors WHERE chat_id=?),'')
       ORDER BY l.player_tag LIMIT ?`, chat,chat,limit).all<Link>()).results;
   }
@@ -145,6 +166,9 @@ export class Store {
   }
   async postpone(tag: string, seconds: number): Promise<void> {
     await this.query('UPDATE players SET next_sync_at=unixepoch()+? WHERE player_tag=?', seconds, tag).run();
+  }
+  async syncOutcome(tag: string, outcome: string): Promise<void> {
+    await this.query('UPDATE players SET sync_outcome=? WHERE player_tag=?', outcome, tag).run();
   }
   async lease(name: string, owner: string, seconds = 120): Promise<boolean> {
     const result = await this.query(`INSERT INTO leases(name,owner,expires_at) VALUES (?,?,unixepoch()+?)
@@ -193,13 +217,13 @@ export class Store {
   async notifiedSyncJob(chat: number): Promise<void> {
     await this.query('UPDATE sync_jobs SET notified=1 WHERE chat_id=?', chat).run();
   }
-  async cachedPlayer(id: number): Promise<{ tag: string; name: string; clan_tag: string | null; clan_name: string | null; updated_at: number } | null> {
-    return this.query(`SELECT p.player_tag AS tag,p.name,p.clan_tag,p.clan_name,p.updated_at
+  async cachedPlayer(id: number): Promise<{ tag: string; name: string; clan_tag: string | null; clan_name: string | null; updated_at: number; sync_outcome: string | null } | null> {
+    return this.query(`SELECT p.player_tag AS tag,p.name,p.clan_tag,p.clan_name,p.updated_at,p.sync_outcome
       FROM players p JOIN account_links l USING(player_tag) WHERE l.telegram_id=?`, id).first();
   }
   async syncStates(id: number): Promise<{ clan_name: string; applied_tag: string | null; outcome: string; checked_at: number }[]> {
     return (await this.query(`SELECT c.clan_name,s.applied_tag,s.outcome,s.checked_at FROM sync_state s
-      JOIN clan_configs c USING(chat_id) WHERE s.telegram_id=? AND s.outcome NOT IN ('not_member','not_in_clan')
+      JOIN clan_configs c USING(chat_id) WHERE s.telegram_id=? AND s.outcome!='not_in_clan'
       ORDER BY s.checked_at DESC`, id).all<{ clan_name: string; applied_tag: string | null; outcome: string; checked_at: number }>()).results;
   }
   async syncEnabled(id: number, enabled: boolean): Promise<void> {
@@ -218,8 +242,8 @@ export class Store {
   }
   async membership(chat: number, user: number, present: boolean): Promise<void> {
     await this.user(user);
-    await this.query(`INSERT INTO group_memberships(chat_id,telegram_id,present) VALUES (?,?,?)
-      ON CONFLICT(chat_id,telegram_id) DO UPDATE SET present=excluded.present`,chat,user,present ? 1 : 0).run();
+    await this.query(`INSERT INTO group_memberships(chat_id,telegram_id,present,checked_at) VALUES (?,?,?,unixepoch())
+      ON CONFLICT(chat_id,telegram_id) DO UPDATE SET present=excluded.present,checked_at=excluded.checked_at`,chat,user,present ? 1 : 0).run();
   }
   async discover(chat: number, clan: string): Promise<void> {
     await this.query(`INSERT OR IGNORE INTO group_memberships(chat_id,telegram_id)

@@ -3,9 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { Store } from '../src/db/store';
 
 /** Execute repository SQL against SQLite; API boundaries stay mocked. */
-export function testStore(): { store: Store; sqlite: DatabaseSync } {
+export function testStore(throughMigration = '9999'): { store: Store; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(':memory:');
-  for (const file of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort()) {
+  for (const file of readdirSync('migrations').filter((f) => f.endsWith('.sql') && f.slice(0, 4) <= throughMigration).sort()) {
     sqlite.exec(readFileSync(`migrations/${file}`, 'utf8'));
   }
   const prepare = (sql: string) => {
