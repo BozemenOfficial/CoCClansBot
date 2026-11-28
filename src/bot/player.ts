@@ -1,6 +1,12 @@
 import { InlineKeyboard, type Bot, type Context } from 'grammy/web';
+import type { Store } from '../db/store';
 
-export function playerHandlers(bot: Bot, appUrl: string): void {
+export function playerHandlers(bot: Bot, appUrl: string, store: Store): void {
+  function screen(tab: string): string {
+    const url = new URL(appUrl);
+    url.searchParams.set('tab', tab);
+    return url.href;
+  }
   const open = async (ctx: Context) => {
     if (ctx.chat?.type !== 'private') {
       await ctx.reply('Профиль и привязка аккаунта — в приложении бота.', {
@@ -8,8 +14,16 @@ export function playerHandlers(bot: Bot, appUrl: string): void {
       });
       return;
     }
-    await ctx.reply('Твой игровой профиль и синхронизация ника — в одном приложении. Привяжи аккаунт один раз, и я обновлю тег в группе на ник из игры.', {
-      reply_markup: new InlineKeyboard().webApp('Открыть приложение', appUrl),
+    const accounts = ctx.from ? await store.accounts(ctx.from.id) : [];
+    const summary = accounts.length
+      ? accounts.map(account => `${account.preferred ? '⭐' : '•'} ${account.name.replace(/[\r\n]+/g, ' ')} · ${account.player_tag}\n${account.verified_at ? '✅ Подтверждён' : 'Нужно подтвердить'}`).join('\n\n')
+      : 'Подтверди свою деревню в Mini App.';
+    await ctx.reply(`👤 Мои аккаунты\n\n${summary}\n\n🔄 Синхронизация ника раз в сутки`, {
+      reply_markup: new InlineKeyboard()
+        .webApp('👤 Профиль / статус', screen('profile')).row()
+        .webApp('⚙️ Настройки', screen('settings'))
+        .webApp('🛡 Клан', screen('leader')).row()
+        .webApp('🎮 Открыть Mini App', appUrl),
     });
   };
   for (const command of ['start', 'link', 'profile', 'settings', 'cancel']) bot.command(command, open);

@@ -54,6 +54,8 @@ it('opens the Mini App instead of starting a private token or tag conversation',
   expect(await db.store.link(10)).toBeNull();
   expect(await db.store.conversation(10)).toBeNull();
   expect(calls.some((c) => c.method === 'sendMessage' && JSON.stringify(c.body.reply_markup).includes('web_app'))).toBe(true);
+  expect(calls.find(c => c.method === 'sendMessage')?.body.text).toContain('Мои аккаунты');
+  expect(JSON.stringify(calls.find(c => c.method === 'sendMessage')?.body.reply_markup)).toContain('tab=settings');
 });
 it('refuses non-admin and anonymous setup commands', async () => {
   const app = await bot();

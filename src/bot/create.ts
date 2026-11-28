@@ -20,7 +20,7 @@ export function createBot(config: Config, store: Store, budget: RequestBudget) {
   });
   const jobs = new SyncJobs(store, sync, bot.api);
   adminCommands(bot, store, clash, jobs, config.BOT_OWNER_ID);
-  playerHandlers(bot, config.MINI_APP_URL);
+  playerHandlers(bot, config.MINI_APP_URL, store);
   bot.on('chat_member', async (ctx) => {
     const member = ctx.chatMember.new_chat_member;
     if (!member.user.is_bot && await store.group(ctx.chat.id)) {

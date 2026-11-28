@@ -29,7 +29,10 @@ with sync_playwright() as p:
    state.update({'linked':True,'accounts':[{'tag':'#G0VYC2RQ8','name':'Boze_menUA','verified':True,'preferred':True}],'player':{'name':'Boze_menUA','tag':'#G0VYC2RQ8','townHallLevel':13,'expLevel':163,'trophies':2840,'clan':{'name':'Мегаполис'}},'result':{'updated':1}})
   route.fulfill(content_type='application/json',body=json.dumps(state))
  page.route('**/api/**',api)
- page.goto(base+'/app/')
+ page.goto(base+'/app/?tab=settings')
+ expect(page.locator('#view-settings')).to_be_visible()
+ expect(page.locator('.brand-mark')).to_have_css('color', 'rgb(126, 157, 255)')
+ page.locator('[data-tab="profile"]').click()
  page.locator('#player-name').wait_for(state='visible')
  assert page.locator('#player-name').inner_text()=='Boze_menUA'
  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
