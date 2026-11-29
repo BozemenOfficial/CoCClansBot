@@ -1,0 +1,245 @@
+.browser-confirmation {
+  min-height: 100svh;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 20%, #222a42, #10141b 70%);
+}
+
+.browser-confirmation .app-shell {
+  background: none;
+  position: relative;
+  z-index: 1;
+  width: min(100%, 500px);
+  min-height: 0;
+  margin: auto;
+  padding: 0 24px;
+  border: 0;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) :is(.picker-field, .input-wrap) {
+  background: #191c24;
+  border: 1px solid #343844;
+  border-radius: 14px;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) :is(.picker-field, .input-wrap):focus-within {
+  border-color: #93abff;
+  box-shadow: 0 0 0 2px #7e9dff26;
+}
+
+.browser-confirmation #form :is(#fallback-search, #token),
+.miniapp-account-form :is(#player-search, #player-token) {
+  appearance: none;
+  height: 48px;
+  min-height: 48px;
+  padding-block: 0;
+  font-size: 16px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  margin: 0;
+  min-width: 0;
+}
+
+.browser-confirmation .input-wrap {
+  padding-inline: 0;
+}
+
+.browser-confirmation #form #token {
+  padding-inline: 12px;
+}
+
+.browser-confirmation .player-picker .picker-status[hidden] {
+  display: none !important;
+}
+
+#confirmation-time {
+  margin: 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.browser-confirmation #confirmation-time:not([hidden]) + .link-card {
+  margin-top: 14px;
+}
+
+:is(.player-picker, .animated-select) .picker-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 6px;
+  opacity: 1;
+  transition: grid-template-rows 240ms ease-in-out, opacity 240ms ease-in-out,
+    margin-top 240ms ease-in-out;
+}
+
+:is(.player-picker, .animated-select) .picker-reveal:has(.picker-options[hidden]) {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.picker-reveal > div {
+  min-height: 0;
+  overflow: clip;
+}
+
+:is(#fallback-options, #player-options, #language-options) {
+  display: block !important;
+  max-height: min(224px, 32dvh);
+  margin-top: 0;
+  animation: none;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) .picker-status {
+  min-height: 20px;
+  margin: 8px 2px 0;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) .picker-status[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+
+.browser-confirmation label[for="token"] {
+  display: block;
+  margin-top: 20px;
+}
+
+.confirmation-grid {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confirmation-grid canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  transform-origin: 0 0;
+}
+
+.miniapp-account-form {
+  position: relative;
+  isolation: isolate;
+}
+
+.miniapp-account-form .confirmation-grid {
+  position: absolute;
+  inset: -12px 0;
+}
+
+.miniapp-account-form .link-card {
+  position: relative;
+  z-index: 1;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) .link-card {
+  background: linear-gradient(155deg, #212a3bed, #131822f5);
+}
+
+.browser-confirmation #status {
+  margin-top: 10px;
+  line-height: 1.55;
+}
+
+.browser-confirmation .link-card[hidden] + .button {
+  margin-top: 20px;
+}
+
+.browser-confirmation .link-card:not([hidden]) + .button {
+  margin-top: 12px;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) .button {
+  color: #edf2ff;
+  border: 1px solid #a4b9ff50;
+  background: linear-gradient(115deg, #7294ff30, #b1c3ff0d);
+  box-shadow: none;
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) .button.secondary {
+  background: #a4b9ff12;
+}
+
+:is(.browser-confirmation, .miniapp-account-form) .button:hover,
+:is(.browser-confirmation, .miniapp-account-form) .button:focus-visible {
+  background-color: #7294ff2b;
+  border-color: #b7c8ffae;
+  box-shadow: 0 0 18px #7294ff23;
+}
+
+@media (max-width: 520px) {
+  .browser-confirmation .app-shell { padding-inline: clamp(14px, 5vw, 24px); }
+  :is(.browser-confirmation, .miniapp-account-form) .link-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+  :is(.browser-confirmation, .miniapp-account-form) .link-card input:not([type="hidden"]) {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  :is(.browser-confirmation, .miniapp-account-form) .button { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.player-picker, .animated-select) .picker-reveal { transition: none; }
+  :is(.browser-confirmation, .miniapp-account-form) .button { transition: none; }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .miniapp-account-form {
+    overflow: clip;
+    overflow-clip-margin: 12px;
+  }
+
+  .miniapp-account-form .confirmation-grid {
+    bottom: auto;
+    height: min(100svh, 540px);
+  }
+}
+
+@media (pointer: coarse) {
+  body:has(.miniapp-account-form input:focus) .bottom-nav {
+    visibility: hidden;
+  }
+
+  .browser-confirmation .app-shell {
+    scroll-margin-block: 16px;
+  }
+
+  :is(.browser-confirmation, .miniapp-account-form) .link-card :is(input, button) {
+    scroll-margin-block: 16px;
+  }
+}
+
+.setting-row:has(.animated-select) {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.setting-row:has(.animated-select) label {
+  padding-block: 14px;
+}
+
+.setting-row .animated-select {
+  width: min(100%, 170px);
+}
+
+.animated-select .select-trigger {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #414d68;
+  border-radius: 12px;
+}
+
+.animated-select .select-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: #93abff;
+  background: #252e43;
+}

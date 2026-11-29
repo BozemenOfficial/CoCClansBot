@@ -3,71 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#10141b">
+  <meta name="theme-color" content="#101112">
   <meta name="color-scheme" content="dark">
   <title>CoC Clans — мой аккаунт</title>
   <link rel="icon" href="/app/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/app/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="/app/language.js" defer></script>
+  <script src="/app/player-picker.js?v=language-select-1" defer></script>
+  <script src="/app/settings-leader.js?v=language-select-1" defer></script>
   <script src="/app/app.js" defer></script>
+  <link rel="stylesheet" href="/app/fallback-grid.css?v=language-select-1">
+  <script src="/app/fallback-grid.js?v=grid-perf-1" defer></script>
 </head>
 <body>
 <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
- <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
- <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 3M5 15a8 8 0 0 0 13 3"/></symbol>
- <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1v4l-2 2 2 3 3-1 2 2 1 4h4l1-4 3-1 2-3-2-2V7l-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol>
+ <symbol id="i-sync" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+ <!-- Interface icons from Lucide, https://lucide.dev ; full ISC/MIT notices: /app/icons.LICENSE.txt
+ Settings icon: https://lucide.dev/icons/settings
+ ISC License. Copyright (c) 2026 Lucide Icons and Contributors.
+ Permission to use, copy, modify, and/or distribute this software for any
+ purpose with or without fee is hereby granted, provided that the above
+ copyright notice and this permission notice appear in all copies.
+ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. -->
+ <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 12a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-1 1" transform="translate(1 0) scale(.92)"/></symbol>
- <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+ <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 1v7m-4 1h8"/></symbol>
  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
 </svg>
 <div class="app-shell">
- <header class="topbar"><div class="brand"><span class="brand-mark"><svg><use href="#i-shield"/></svg></span><span>CoC<span class="brand-light">Clans</span></span></div><span class="version">первая версия</span></header>
+ <header class="topbar"><div class="brand"><span class="brand-mark"><svg><use href="#i-shield"/></svg></span><span>CoC<span class="brand-light">Clans</span></span></div></header>
  <main>
   <section id="loading" class="loading-state" aria-live="polite"><span class="loader"></span><h1>Открываем твой аккаунт</h1><p>Загружаем профиль из Telegram</p></section>
   <section id="gate" class="gate" hidden><div class="large-mark"><svg><use href="#i-shield"/></svg></div><p class="eyebrow">ТВОЙ КЛАН. ТВОЙ АККАУНТ.</p><h1>Всё начинается<br>в Telegram</h1><p id="gate-message">Открой приложение через бота, чтобы безопасно войти в свой аккаунт.</p><a class="button primary" href="https://t.me/CoCClansBot?start=app">Открыть в Telegram <svg><use href="#i-arrow"/></svg></a><button id="retry" class="button secondary" hidden>Попробовать ещё раз</button></section>
   <div id="content" hidden>
    <section id="onboarding" hidden>
     <div class="intro-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-tag art-tag-top">#PLAYER</span><div class="large-mark"><svg><use href="#i-shield"/></svg></div><span class="art-tag art-tag-bottom"><span class="dot"></span> Telegram ↔ Clash of Clans</span></div>
-    <p class="eyebrow">ОДНА ПРИВЯЗКА — И ГОТОВО</p><h1>Твой ник.<br>В твоём клане.</h1><p class="intro-copy">Свяжи игровой аккаунт с Telegram.<br>Бот поставит ник из игры в тег группы<br>и будет поддерживать его актуальным.</p>
-    <div id="onboarding-form"><form id="link-form" class="card link-card"><label for="player-tag">Тег игрока</label><div class="input-wrap"><svg><use href="#i-link"/></svg><input id="player-tag" name="tag" placeholder="#G0VYC2RQ8" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="tag-hint"></div><p id="tag-hint" class="hint">Скопируй тег под ником в игровом профиле.</p><label for="player-token">Игровой API Token</label><div class="input-wrap"><input id="player-token" type="password" minlength="6" maxlength="128" autocomplete="off" spellcheck="false" required></div><p class="hint">Найди токен в настройках Clash of Clans.</p><button type="submit" class="button primary">Привязать аккаунт <svg><use href="#i-arrow"/></svg></button><p class="form-footnote">Бот поставит ник, когда ты будешь в Telegram-группе клана.</p></form></div>
-    <p class="ownership-note">Игровой API Token подтверждает владение аккаунтом при привязке.</p>
+    <h1>Твой ник.<br>В твоём клане.</h1><p class="intro-copy">Подтверди игровой аккаунт из подключённого клана. Достаточно одной подтверждённой деревни в нужном клане.</p>
    </section>
+   <section id="account-form-panel" class="miniapp-account-form">
+    <div class="confirmation-grid" aria-hidden="true"><canvas></canvas></div>
+    <form id="link-form" class="card link-card" autocomplete="off"><label for="player-search">Твой игровой аккаунт</label><div id="player-picker" class="player-picker"><input id="player-tag" name="tag" type="hidden"><div class="picker-field"><input id="player-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="player-options" aria-describedby="tag-hint" placeholder="Найди свой ник" autocomplete="off" autocapitalize="none" spellcheck="false" required><svg aria-hidden="true"><use href="#i-chevron-down"/></svg></div><div id="player-options" class="picker-options" role="listbox" aria-label="Ники игроков клана" hidden></div><p class="picker-status" role="status" hidden></p></div><p id="tag-hint" class="hint">Начни писать ник и выбери себя из списка.</p><label for="player-token">Игровой API Token</label><div class="input-wrap"><input id="player-token" name="token" type="password" minlength="6" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="token-hint"></div><p id="token-hint" class="hint">Clash of Clans → Настройки → Дополнительные настройки → API Token. Это отдельный игровой токен для проверки владения.</p><p class="form-footnote">Токен используется один раз для подтверждения владения. Поле очищается после отправки. Проверка проходит через RoyaleAPI, которому токен технически виден.</p><button type="submit" class="button primary">Подтвердить аккаунт <svg><use href="#i-arrow"/></svg></button><button id="cancel-add" type="button" class="button secondary" hidden>Отмена</button></form>
+   </section>
+   <p id="join-status" class="hint" aria-live="polite"></p>
    <div id="linked-content" hidden>
     <section id="view-profile" class="view">
-     <div class="page-heading"><div><p class="eyebrow">ТВОЙ АККАУНТ</p><h1>Профиль</h1></div><button id="refresh-profile" class="icon-button" aria-label="Обновить данные профиля"><svg><use href="#i-sync"/></svg></button></div>
-     <article class="profile-card"><div class="profile-top"><div id="avatar" class="avatar">C</div><span class="pill"><span class="dot"></span> Аккаунт привязан</span></div><h2 id="player-name">—</h2><p id="player-id" class="player-id">—</p><div class="clan-line"><span class="clan-icon"><svg><use href="#i-shield"/></svg></span><div><span class="small-label">КЛАН</span><strong id="clan-name">—</strong></div><svg class="clan-check"><use href="#i-check"/></svg></div></article>
+     <div class="page-heading"><div><p class="eyebrow">ТВОЙ АККАУНТ</p><h1>Главная</h1></div><button id="refresh-profile" class="icon-button" aria-label="Обновить данные профиля"><svg><use href="#i-sync"/></svg></button></div>
+     <button id="home-connect" class="button primary" hidden>Подтвердить аккаунт</button><article class="profile-card"><div class="profile-top"><div id="avatar" class="avatar">C</div><span id="profile-link-state" class="pill">Состояние аккаунта</span></div><h2 id="player-name">—</h2><p id="player-id" class="player-id">—</p><div class="clan-line"><span class="clan-icon"><svg><use href="#i-shield"/></svg></span><div><span class="small-label">КЛАН</span><strong id="clan-name">—</strong></div><svg class="clan-check"><use href="#i-check"/></svg></div></article>
      <p id="profile-updated" class="hint" aria-live="polite"></p><div class="stats"><div class="stat card"><svg><use href="#i-home"/></svg><span class="small-label">РАТУША</span><strong id="townhall">—</strong></div><div class="stat card"><svg><use href="#i-trophy"/></svg><span class="small-label">КУБКИ</span><strong id="trophies">—</strong></div><div class="stat card"><span class="level-star">✧</span><span class="small-label">УРОВЕНЬ</span><strong id="level">—</strong></div></div>
      <div class="section-title"><h3>Твой тег в группе</h3><span class="small-label">ПРЕДПРОСМОТР</span></div><div class="card tag-preview"><span class="mini-avatar" id="mini-avatar">C</span><div><strong id="telegram-name">Ты</strong><span id="group-tag" class="group-tag">—</span><p>Ник из Clash of Clans</p></div></div>
      <button class="card sync-summary" data-navigate="sync"><span class="summary-icon"><svg><use href="#i-sync"/></svg></span><span><strong id="summary-status">Синхронизация включена</strong><small id="summary-detail">Обновляем ник раз в сутки</small></span><svg class="arrow"><use href="#i-arrow"/></svg></button>
     </section>
-    <section id="view-sync" class="view" hidden><p class="eyebrow">ИГРА ↔ TELEGRAM</p><h1>Синхронизация</h1><p class="page-copy">Один ник в игре и в группе.<br>Бот обновит тег, если ты сменишь имя.</p><div class="card sync-state-card"><div class="sync-orb"><svg><use href="#i-sync"/></svg></div><h2 id="sync-title">Всё под контролем</h2><p id="sync-description">Автоматическая проверка раз в сутки.</p><span id="sync-pill" class="pill"><span class="dot"></span> Автосинхронизация включена</span></div><div class="section-title"><h3>Группы и последнее обновление</h3></div><div id="groups" class="group-list"></div><div class="info-note"><svg><use href="#i-shield"/></svg><p>Принудительно обновить всех привязанных участников может только администратор командой <strong>/sync</strong> в группе. </p></div></section>
+    <section id="view-sync" class="view" hidden><p class="eyebrow">ИГРА ↔ TELEGRAM</p><h1>Синхронизация</h1><p class="page-copy">Один ник в игре и в группе.<br>Бот обновит тег, если ты сменишь имя.</p><div class="card sync-state-card"><div class="sync-orb"><svg><use href="#i-sync"/></svg></div><h2 id="sync-title">Всё под контролем</h2><p id="sync-description">Автоматическая проверка раз в сутки.</p><span id="sync-pill" class="pill"><span class="dot"></span> Автосинхронизация включена</span></div><div class="section-title"><h3>Группы и последнее обновление</h3></div><div id="groups" class="group-list"></div><div class="info-note"><svg><use href="#i-shield"/></svg><p>Принудительно обновить всех привязанных участников может только администратор командой <strong>/sync</strong> в группе.</p></div><button class="button secondary" data-navigate="settings">Открыть настройки <svg><use href="#i-arrow"/></svg></button></section>
+    <section id="view-settings" class="view" hidden>
+      <h1>Настройки</h1>
+      <div class="card settings-card"><div class="setting-row"><label for="language">Язык</label><select id="language"><option value="ru">Русский</option><option value="en">English</option></select></div></div>
+      <section aria-labelledby="accounts-heading"><h2 id="accounts-heading">Аккаунты</h2><div class="card account-settings"><strong id="settings-name" hidden>—</strong><span id="settings-tag" hidden>—</span><p>Один основной аккаунт и до пяти твинков.</p><div id="accounts" class="account-list"></div><button id="add-account" class="button secondary"><span class="action-emoji" aria-hidden="true">➕</span><span>Добавить твинк</span></button><button id="unlink" class="button danger"><svg><use href="#i-link"/></svg> Отвязать все аккаунты</button></div></section><footer class="developer-credit">Разработчик · <a href="https://github.com/BozemenOfficial" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">BozemenOfficial <svg aria-hidden="true"><use href="#i-external"/></svg></a></footer></section>
+    <section id="view-admin" class="view" hidden><h1>Управление</h1><label for="admin-group">Telegram-группа</label><select id="admin-group"></select><p id="admin-discovery" class="hint" role="status"></p><div class="admin-tabs" role="group" aria-label="Раздел управления"><button data-admin="overview">Обзор</button><button data-admin="members">Участники</button><button data-admin="clan">Клан</button><button data-admin="requests">Заявки</button><button data-admin="checks">Проверки</button></div><div class="admin-actions"><button id="admin-refresh" class="button secondary">Обновить данные</button><button id="admin-sync" class="button primary">Синхронизировать ники</button></div><div id="admin-search-panel" hidden><label for="admin-search">Поиск участников</label><input id="admin-search" type="search" maxlength="64" placeholder="Имя, username, ID, тег"><label for="admin-filter">Показывать</label><select id="admin-filter"><option value="all">Все известные</option><option value="in_clan">Подтверждены в клане</option><option value="outside">Клан не подтверждён сейчас</option><option value="unverified">Только неподтверждённые</option><option value="unlinked">Без привязок</option><option value="disabled">Синхронизация выключена</option></select><button id="admin-find" class="button secondary">Найти</button></div><p id="admin-status" role="status" class="hint"></p><div id="admin-body" class="group-list"></div><button id="admin-more" class="button secondary" hidden>Показать ещё</button></section>
    </div>
-   <section id="view-settings" class="view" hidden>
-    <h1>Настройки</h1>
-    <div class="card account-settings"><label for="language">Язык</label><select id="language"><option value="ru">Русский</option><option value="en">English</option></select></div>
-    <div class="card account-settings"><h2>Аккаунты</h2><div id="account-list"></div><button id="add-account" class="button secondary">Добавить аккаунт</button></div>
-    <div id="settings-form"></div>
-    <footer class="developer-credit">Разработчик · <a href="https://github.com/BozemenOfficial" target="_blank" rel="noopener noreferrer">BozemenOfficial ↗</a></footer>
-   </section>
-   <section id="view-leader" class="view" hidden>
-    <h1>Управление кланом</h1>
-    <form id="leader-form" class="card link-card">
-     <label for="leader-clan">Тег клана</label><div class="input-wrap"><input id="leader-clan" required maxlength="16" autocomplete="off"></div>
-     <label for="leader-account">Твоя подтверждённая деревня</label><select id="leader-account" required></select>
-     <button type="submit" class="button primary">Показать состав</button>
-     <button id="leader-add-account" type="button" class="button secondary">Подтвердить деревню в настройках</button>
-    </form>
-    <div id="leader-roster" class="group-list" aria-live="polite"></div>
-   </section>
+
   </div>
   <div id="notice" class="notice" role="status" hidden></div>
  </main>
- <nav id="navigation" class="bottom-nav" aria-label="Основная навигация" hidden><button data-tab="profile" class="active" aria-current="page"><svg><use href="#i-user"/></svg><span>Профиль</span></button><button data-tab="sync"><svg><use href="#i-sync"/></svg><span>Синхронизация</span></button><button data-tab="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button><button data-tab="leader"><svg><use href="#i-shield"/></svg><span>Клан</span></button></nav>
+ <nav id="navigation" class="bottom-nav" aria-label="Основная навигация" hidden><button data-tab="profile" class="active" aria-current="page"><svg><use href="#i-home"/></svg><span>Главная</span></button><button data-tab="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button><button id="admin-nav" data-tab="admin" hidden><svg><use href="#i-shield"/></svg><span>Управление</span></button></nav>
 </div>
-<dialog id="unlink-dialog"><div class="dialog-icon"><svg><use href="#i-link"/></svg></div><h2>Отвязать аккаунт?</h2><p>Отвязка освобождает тег. Если есть другой подтверждённый аккаунт, синхронизация продолжится с ним.</p><button id="confirm-unlink" class="button danger">Да, отвязать</button><button id="cancel-unlink" class="button secondary">Оставить аккаунт</button></dialog>
+<dialog id="unlink-dialog"><div class="dialog-icon"><svg><use href="#i-link"/></svg></div><h2>Отвязать все аккаунты?</h2><p>Привязки перестанут давать доступ к группе. Бот пересмотрит доступ после повторных успешных проверок и попробует очистить установленный им тег. Данные проверки временно сохранятся для безопасного контроля доступа. Повторная привязка сохраняет таймер синхронизации.</p><button id="confirm-unlink" class="button danger">Да, отвязать</button><button id="cancel-unlink" class="button secondary">Оставить аккаунты</button></dialog>
 </body>
 </html>
